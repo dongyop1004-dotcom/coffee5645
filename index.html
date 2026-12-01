@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>너른숲375 카페 - 메뉴 주문</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fff; --ink:#3b3330; --sub:#8a7f78; --line:#e8e1d8;
+    --accent:#8c5e45; --accent-d:#6f4833; --hot:#d9534f; --ice:#3d8fc4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
+  header{text-align:center;padding:28px 16px 10px}
+  header h1{font-size:26px;letter-spacing:-.5px}
+  header p{color:var(--sub);font-size:13px;margin-top:6px}
+  .tools{position:sticky;top:0;z-index:10;background:var(--bg);padding:10px 16px 8px;border-bottom:1px solid var(--line)}
+  .search{width:100%;max-width:720px;display:block;margin:0 auto 10px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fff;outline:none}
+  .tabs{display:flex;gap:8px;overflow-x:auto;max-width:720px;margin:0 auto;padding-bottom:2px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;cursor:pointer;color:var(--ink)}
+  .tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  .cat-title{font-size:15px;font-weight:700;margin:20px 0 10px;display:flex;align-items:baseline;gap:8px}
+  .cat-title small{color:var(--sub);font-weight:400;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .item.sold{opacity:.5}
+  .name{font-weight:600;font-size:16px}
+  .name .note{font-size:11px;color:var(--hot);margin-left:6px;font-weight:500}
+  .price{color:var(--accent-d);font-weight:700}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .temps{display:flex;gap:6px}
+  .temp{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:var(--sub)}
+  .temp.on.HOT{background:var(--hot);border-color:var(--hot);color:#fff}
+  .temp.on.ICE{background:var(--ice);border-color:var(--ice);color:#fff}
+  .add{padding:7px 14px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:13px;cursor:pointer}
+  .add:hover{background:var(--accent-d)}
+  .add:disabled{background:#bbb;cursor:not-allowed}
+  .empty{text-align:center;color:var(--sub);padding:40px 0}
+  .namebox{max-width:720px;margin:0 auto;padding:0 16px 8px;display:flex;gap:8px;align-items:center;font-size:14px}
+  .namebox input{flex:1;padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:#fff;outline:none}
+  .namebox .hint{color:var(--hot);font-size:12px;white-space:nowrap}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--accent-d);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;z-index:20}
+  .bar b{font-size:17px}
+  .badge{background:#fff;color:var(--accent-d);border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;margin-right:8px}
+
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:30}
+  .sheet-bg.open{display:block}
+  .sheet{position:absolute;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;background:#fff;border-radius:20px 20px 0 0;max-height:85vh;display:flex;flex-direction:column}
+  .sheet h2{font-size:18px;padding:18px 18px 10px}
+  .lines{overflow-y:auto;padding:0 18px;flex:1}
+  .group{padding:10px 0;border-bottom:2px solid var(--line)}
+  .group-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-bottom:4px}
+  .group-h .sub{color:var(--accent-d)}
+  .line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .line:last-child{border-bottom:none}
+  .line .t{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;color:#fff;margin-right:6px}
+  .t.HOT{background:var(--hot)} .t.ICE{background:var(--ice)}
+  .qty{display:flex;align-items:center;gap:8px}
+  .qty button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:16px;cursor:pointer}
+  .del{border:none;background:none;color:var(--sub);font-size:12px;cursor:pointer;text-decoration:underline;margin-top:4px}
+  .foot{padding:14px 18px 20px;border-top:1px solid var(--line)}
+  .total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:12px}
+  .btns{display:flex;gap:8px}
+  .btns button{flex:1;padding:13px;border-radius:10px;border:none;font-size:15px;cursor:pointer;font-weight:600}
+  .primary{background:var(--accent);color:#fff}
+  .primary:disabled{background:#bbb;cursor:not-allowed}
+  .ghost{background:#eee;color:var(--ink)}
+  .receipt{white-space:pre-wrap;background:var(--bg);padding:14px;border-radius:10px;font-size:14px;line-height:1.7;margin:0 18px 12px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:40}
+  .toast.show{opacity:1}
+  footer{text-align:center;color:var(--sub);font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>☕ 너른숲375 카페</h1>
+  <p>이름을 적고 메뉴를 담은 뒤 주문 전송하기를 눌러주세요</p>
+</header>
+
+<div class="tools">
+  <div class="namebox"><span>주문자</span><input id="who" placeholder="이름을 입력하세요"><span class="hint" id="hint"></span></div>
+  <input class="search" id="search" placeholder="메뉴 검색 (예: 라떼, 에이드)">
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<main id="menu"></main>
+
+<footer>가격 단위: 원 · 주문 내역은 Firebase Realtime Database로 전송됩니다</footer>
+
+<div class="bar" id="bar" style="display:none">
+  <div><span class="badge" id="cnt">0</span>장바구니 확인 및 전송</div>
+  <b id="barTotal">0원</b>
+</div>
+
+<div class="sheet-bg" id="bg">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAyJFoFAW2phwQUHMGw51OLawS5hqXp4Ws",
+  authDomain: "coffee375-44675.firebaseapp.com",
+  databaseURL: "https://coffee375-44675-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "coffee375-44675",
+  storageBucket: "coffee375-44675.firebasestorage.app",
+  messagingSenderId: "502122605175",
+  appId: "1:502122605175:web:d9010dd9bdd7519f85b472",
+  measurementId: "G-VP1E6L2NYF"
+};
+
+const HI = ['HOT','ICE'], I = ['ICE'], H = ['HOT'];
+const MENU = [
+  { cat:'COFFEE', label:'커피', items:[
+    {n:'에스프레소', p:3.0, t:HI},
+    {n:'아메리카노', p:3.0, t:HI},
+    {n:'카페라떼',   p:3.5, t:HI},
+    {n:'카푸치노',   p:3.5, t:H, note:'only hot'},
+    {n:'카페모카',   p:4.0, t:HI},
+    {n:'바닐라라떼', p:4.0, t:HI},
+    {n:'연유라떼',   p:4.0, t:HI},
+  ]},
+  { cat:'DECAFFEINE', label:'디카페인', items:[
+    {n:'콜드브루 커피', p:3.5, t:HI},
+    {n:'콜드브루 라떼', p:4.0, t:HI},
+  ]},
+  { cat:'NON-COFFEE', label:'논커피', items:[
+    {n:'초코라떼',   p:4.0, t:HI},
+    {n:'녹차라떼',   p:4.0, t:HI},
+    {n:'밀크티라떼', p:4.0, t:HI},
+    {n:'흑임자라떼', p:4.0, t:HI},
+    {n:'토피넛라떼', p:4.0, t:HI},
+    {n:'칡라떼',     p:4.5, t:HI},
+    {n:'팥라떼',     p:5.0, t:I, sold:true},
+    {n:'미숫가루',   p:5.0, t:I, note:'only ice'},
+  ]},
+  { cat:'ADE', label:'에이드', items:[
+    {n:'매실에이드',   p:5.0, t:I},
+    {n:'레몬에이드',   p:5.0, t:I},
+    {n:'자몽에이드',   p:5.0, t:I},
+    {n:'한라봉에이드', p:5.0, t:I},
+    {n:'오미자에이드', p:5.0, t:I},
+    {n:'청포도에이드', p:5.0, t:I},
+  ]},
+  { cat:'SMOOTHIE', label:'스무디', items:[
+    {n:'딸기스무디',         p:5.0, t:I},
+    {n:'블루베리스무디',     p:5.0, t:I},
+    {n:'요거트 스무디',      p:5.0, t:I},
+    {n:'블루베리 요거트 스무디', p:5.0, t:I},
+    {n:'딸기 요거트 스무디', p:5.0, t:I},
+  ]},
+  { cat:'TEA', label:'티', items:[
+    {n:'캐모마일',     p:3.5, t:HI},
+    {n:'페퍼민트',     p:3.5, t:HI},
+    {n:'얼그레이',     p:3.5, t:HI},
+    {n:'히비스커스',   p:3.5, t:HI},
+    {n:'복숭아아이스티', p:3.5, t:HI},
+    {n:'자몽차',       p:4.5, t:HI},
+    {n:'매실차',       p:4.5, t:HI},
+    {n:'레몬차',       p:4.5, t:HI},
+    {n:'오미자차',     p:4.5, t:HI},
+    {n:'애플시나몬',   p:4.5, t:HI},
+  ]},
+];
+
+const won = n => n.toLocaleString('ko-KR') + '원';
+const $ = id => document.getElementById(id);
+let activeCat = 'ALL', query = '';
+let cart = JSON.parse(localStorage.getItem('cart375v2') || '[]');
+let who = localStorage.getItem('who375') || '';
+const picked = {};
+
+function save(){ localStorage.setItem('cart375v2', JSON.stringify(cart)); localStorage.setItem('who375', who); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+
+function renderTabs(){
+  const all = [{cat:'ALL',label:'전체'}, ...MENU];
+  $('tabs').innerHTML = all.map(c =>
+    `<button class="tab ${c.cat===activeCat?'on':''}" data-c="${c.cat}">${c.label}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { activeCat=b.dataset.c; renderTabs(); renderMenu(); });
+}
+
+function renderMenu(){
+  let html = '';
+  MENU.forEach(sec => {
+    if(activeCat!=='ALL' && activeCat!==sec.cat) return;
+    const items = sec.items.filter(i => i.n.replace(/\s/g,'').includes(query.replace(/\s/g,'')));
+    if(!items.length) return;
+    html += `<div class="cat-title">${sec.label}<small>${sec.cat}</small></div><div class="grid">`;
+    items.forEach(it => {
+      const key = sec.cat + '|' + it.n;
+      const cur = picked[key] && it.t.includes(picked[key]) ? picked[key] : it.t[0];
+      picked[key] = cur;
+      html += `<div class="item ${it.sold?'sold':''}">
+        <div class="row"><div class="name">${it.n}${it.note?`<span class="note">${it.note}</span>`:''}${it.sold?'<span class="note">임시품절</span>':''}</div>
+        <div class="price">${won(it.p*1000)}</div></div>
+        <div class="row">
+          <div class="temps">${it.t.map(t=>`<button class="temp ${t} ${t===cur?'on':''}" data-k="${key}" data-t="${t}" ${it.t.length===1?'disabled':''}>${t}</button>`).join('')}</div>
+          <button class="add" data-k="${key}" ${it.sold?'disabled':''}>담기</button>
+        </div></div>`;
+    });
+    html += '</div>';
+  });
+  $('menu').innerHTML = html || '<div class="empty">검색 결과가 없어요 🥲</div>';
+
+  $('menu').querySelectorAll('.temp').forEach(b => b.onclick = () => { picked[b.dataset.k]=b.dataset.t; renderMenu(); });
+  $('menu').querySelectorAll('.add').forEach(b => b.onclick = () => {
+    if(!who){ $('hint').textContent='← 이름을 먼저 입력하세요'; $('who').focus(); toast('주문자 이름을 먼저 입력해 주세요'); return; }
+    const [cat,name] = b.dataset.k.split('|');
+    const it = MENU.find(s=>s.cat===cat).items.find(i=>i.n===name);
+    addToCart(it, picked[b.dataset.k]);
+  });
+}
+
+function addToCart(it, temp){
+  const f = cart.find(c => c.who===who && c.name===it.n && c.temp===temp);
+  if(f) f.qty++; else cart.push({who, name:it.n, temp, price:it.p*1000, qty:1});
+  save(); updateBar(); toast(`${who}님 · ${it.n} (${temp}) 담았어요`);
+}
+
+const totalQty = (list=cart) => list.reduce((a,c)=>a+c.qty,0);
+const totalPrice = (list=cart) => list.reduce((a,c)=>a+c.qty*c.price,0);
+function groups(){
+  const g = {};
+  cart.forEach(c => { (g[c.who] ||= []).push(c); });
+  return g;
+}
+
+function updateBar(){
+  $('bar').style.display = cart.length ? 'flex' : 'none';
+  $('cnt').textContent = totalQty();
+  $('barTotal').textContent = won(totalPrice());
+}
+
+function openCart(){
+  $('bg').classList.add('open');
+  if(!cart.length){ closeCart(); return; }
+  const g = groups();
+  const body = Object.keys(g).map(name => {
+    const list = g[name];
+    const rows = list.map(c => {
+      const i = cart.indexOf(c);
+      return `<div class="line">
+        <div><span class="t ${c.temp}">${c.temp}</span>${c.name}<div style="color:var(--sub);font-size:12px;margin-top:3px">${won(c.price)}</div></div>
+        <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${c.qty}</b><button data-i="${i}" data-d="1">+</button></div>
+        <b style="min-width:70px;text-align:right">${won(c.price*c.qty)}</b>
+      </div>`;
+    }).join('');
+    return `<div class="group">
+      <div class="group-h"><span>👤 ${name}</span><span class="sub">${totalQty(list)}잔 · ${won(totalPrice(list))}</span></div>
+      ${rows}
+      <div style="text-align:right"><button class="del" data-who="${name}">${name} 주문 삭제</button></div>
+    </div>`;
+  }).join('');
+  $('sheet').innerHTML = `
+    <h2>🛒 장바구니</h2>
+    <div class="lines">${body}</div>
+    <div class="foot">
+      <div class="total"><span>전체 합계 (${Object.keys(g).length}명 · ${totalQty()}잔)</span><span>${won(totalPrice())}</span></div>
+      <div class="btns">
+        <button class="ghost" id="clear">전체 비우기</button>
+        <button class="primary" id="submitOrder">주문 전송하기</button>
+      </div>
+    </div>`;
+  $('sheet').querySelectorAll('.qty button').forEach(b => b.onclick = () => {
+    const c = cart[b.dataset.i]; c.qty += +b.dataset.d;
+    if(c.qty<=0) cart.splice(b.dataset.i,1);
+    save(); updateBar(); openCart();
+  });
+  $('sheet').querySelectorAll('.del').forEach(b => b.onclick = () => {
+    cart = cart.filter(c => c.who !== b.dataset.who);
+    save(); updateBar(); cart.length ? openCart() : closeCart();
+  });
+  $('clear').onclick = () => { cart=[]; save(); updateBar(); closeCart(); };
+  $('submitOrder').onclick = submitOrder;
+}
+
+function receiptText(snapshot){
+  const g = {};
+  snapshot.forEach(c => { (g[c.who] ||= []).push(c); });
+  const blocks = Object.keys(g).map(name => {
+    const list = g[name];
+    const lines = list.map(c => `  • ${c.name} (${c.temp}) × ${c.qty}  ${won(c.price*c.qty)}`);
+    return `[${name}]\n${lines.join('\n')}\n  소계: ${totalQty(list)}잔 / ${won(totalPrice(list))}`;
+  });
+  return `[전송 완료 내역]\n\n${blocks.join('\n\n')}\n──────────────\n총 ${totalQty(snapshot)}잔 / ${won(totalPrice(snapshot))}`;
+}
+
+async function submitOrder(){
+  const btn = $('submitOrder');
+  btn.disabled = true;
+  btn.textContent = '전송 중...';
+
+  const snapshot = JSON.parse(JSON.stringify(cart));
+  const payload = {
+    createdAt: new Date().toISOString(),
+    totalQty: totalQty(snapshot),
+    totalPrice: totalPrice(snapshot),
+    items: snapshot
+  };
+
+  try {
+    const baseUrl = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
+    const res = await fetch(`${baseUrl}/orders.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+
+    cart = [];
+    save();
+    updateBar();
+
+    $('sheet').innerHTML = `
+      <h2>✅ 주문이 전송되었습니다</h2>
+      <div class="receipt">${receiptText(snapshot)}</div>
+      <div class="foot"><div class="btns">
+        <button class="primary" id="done">닫기</button>
+      </div></div>`;
+    $('done').onclick = closeCart;
+  } catch (err) {
+    toast('전송에 실패했어요. Realtime Database 규칙을 확인해 주세요.');
+    btn.disabled = false;
+    btn.textContent = '주문 전송하기';
+  }
+}
+
+function closeCart(){ $('bg').classList.remove('open'); }
+$('bar').onclick = openCart;
+$('bg').onclick = e => { if(e.target===$('bg')) closeCart(); };
+$('search').oninput = e => { query = e.target.value.trim(); renderMenu(); };
+
+$('who').value = who;
+$('who').oninput = e => { who = e.target.value.trim(); $('hint').textContent=''; save(); };
+
+renderTabs(); renderMenu(); updateBar();
+</script>
+</body>
+</html>
